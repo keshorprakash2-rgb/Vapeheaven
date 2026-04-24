@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vape Heaven — Admin Panel</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --purple: #7c3aed;
+      --purple-dark: #6d28d9;
+      --purple-light: #ede9fe;
+      --gray-900: #111827;
+      --gray-800: #1f2937;
+      --gray-700: #374151;
+      --gray-600: #4b5563;
+      --gray-500: #6b7280;
+      --gray-400: #9ca3af;
+      --gray-200: #e5e7eb;
+      --gray-100: #f3f4f6;
+      --gray-50:  #f9fafb;
+      --green:    #16a34a;
+      --green-light: #dcfce7;
+      --red:      #dc2626;
+      --red-light:#fee2e2;
+      --blue:     #2563eb;
+      --blue-light:#dbeafe;
+      --amber:    #d97706;
+      --amber-light:#fef3c7;
+      --orange:   #ea580c;
+      --orange-light:#ffedd5;
+      --indigo:   #4338ca;
+      --indigo-light:#e0e7ff;
+    }
+    html { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; height: 100%; }
+    body { background: var(--gray-100); min-height: 100%; color: var(--gray-900); }
+    button { cursor: pointer; border: none; background: none; font-family: inherit; }
+    input, select, textarea { font-family: inherit; }
+    a { text-decoration: none; color: inherit; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: var(--gray-100); }
+    ::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 10px; }
+
+    /* ── Login Screen ── */
+    #login-screen {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e0a3c 0%, #2d1254 40%, #111827 100%);
+    }
+    .login-card {
+      background: #fff; border-radius: 24px; padding: 48px 40px;
+      width: 100%; max-width: 420px; box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+      animation: fadeUp 0.4s ease;
+    }
+    .login-logo { text-align: center; margin-bottom: 28px; }
+    .login-logo .brand { font-size: 28px; font-weight: 900; letter-spacing: -1px; }
+    .login-logo .brand span { color: var(--purple); }
+    .login-logo p { color: var(--gray-500); font-size: 13px; margin-top: 4px; }
+    .lock-icon {
+      width: 64px; height: 64px; background: var(--purple-light);
+      border-radius: 18px; display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px; font-size: 28px;
+    }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 11px; font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+    .form-group input {
+      width: 100%; padding: 12px 16px; border: 2px solid var(--gray-200);
+      border-radius: 12px; font-size: 14px; outline: none; transition: border-color .2s;
+    }
+    .form-group input:focus { border-color: var(--purple); }
+    .btn-primary {
+      width: 100%; padding: 14px; background: var(--purple);
+      color: #fff; font-weight: 700; font-size: 15px; border-radius: 14px;
+      transition: background .2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover { background: var(--purple-dark); }
+    .btn-primary:disabled { background: var(--gray-400); cursor: not-allowed; }
+    .error-box {
+      background: var(--red-light); border: 1px solid #fca5a5; color: var(--red);
+      border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .login-footer { text-align: center; font-size: 12px; color: var(--gray-400); margin-top: 20px; }
+    .login-toggle { text-align: center; margin-top: 16px; font-size: 13px; color: var(--gray-500); }
+    .login-toggle button { color: var(--purple); font-weight: 700; text-decoration: underline; }
+    .login-toggle button:hover { color: var(--purple-dark); }
+
+    /* ── Dashboard Layout ── */
+    #dashboard { display: none; min-height: 100vh; flex-direction: column; }
+    #dashboard.visible { display: flex; }
+
+    /* Top Bar */
+    .topbar {
+      background: var(--gray-900); color: #fff;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; height: 64px; position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 14px; }
+    .topbar-brand { font-size: 20px; font-weight: 900; }
+    .topbar-brand span { color: #a78bfa; }
+    .topbar-badge {
+      background: var(--purple); color: #fff; font-size: 10px; font-weight: 700;
+      padding: 3px 8px; border-radius: 6px; letter-spacing: .05em;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 14px; }
+    .admin-email { font-size: 13px; color: #9ca3af; }
+    .btn-logout {
+      display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
+      color: #9ca3af; padding: 6px 14px; border-radius: 8px; transition: all .2s;
+    }
+    .btn-logout:hover { background: #374151; color: #f87171; }
+
+    /* Stats Bar */
+    .stats-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: #fff; border-bottom: 1px solid var(--gray-200);
+      box-shadow: 0 1px 4px rgba(0,0,0,.05);
+    }
+    .stat-item {
+      padding: 16px 20px; text-align: center;
+      border-right: 1px solid var(--gray-200);
+    }
+    .stat-item:last-child { border-right: none; }
+    .stat-icon { font-size: 20px; margin-bottom: 4px; }
+    .stat-val { font-size: 22px; font-weight: 900; color: var(--gray-900); }
+    .stat-label { font-size: 11px; color: var(--gray-500); margin-top: 2px; }
+
+    /* Tab Nav */
+    .tab-nav {
+      display: flex; background: #fff; border-bottom: 1px solid var(--gray-200);
+    }
+    .tab-btn {
+      padding: 13px 24px; font-size: 13px; font-weight: 600;
+      color: var(--gray-500); border-bottom: 2px solid transparent;
+      transition: all .2s; white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--gray-800); }
+    .tab-btn.active { color: var(--purple); border-bottom-color: var(--purple); }
+
+    /* Main Content */
+    .main-content { flex: 1; padding: 24px; overflow-y: auto; }
+
+    /* Filter Bar */
+    .filter-bar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+    .search-wrap { position: relative; flex: 1; min-width: 220px; }
+    .search-wrap input {
+      width: 100%; padding: 10px 16px 10px 40px;
+      border: 1px solid var(--gray-200); border-radius: 10px; font-size: 13px; outline: none;
+      transition: border-color .2s; background: #fff;
+    }
+    .search-wrap input:focus { border-color: var(--purple); }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--gray-400); }
+    .filter-select {
+      padding: 10px 14px; border: 1px solid var(--gray-200); border-radius: 10px;
+      font-size: 13px; outline: none; background: #fff; cursor: pointer;
+    }
+    .filter-select:focus { border-color: var(--purple); }
+
+    /* Order Cards */
+    .order-card {
+      background: #fff; border-radius: 16px; border: 1px solid var(--gray-200);
+      margin-bottom: 12px; overflow: hidden; transition: box-shadow .2s;
+    }
+    .order-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+    .order-header {
+      display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+      background: var(--gray-50); cursor: pointer; user-select: none;
+    }
+    .order-header:hover { background: #f0ebff; }
+    .order-info { flex: 1; min-width: 0; }
+    .order-name { font-weight: 700; font-size: 14px; color: var(--gray-900); }
+    .order-id { font-size: 11px; color: var(--gray-400); font-family: monospace; margin-top: 2px; }
+    .order-meta { text-align: right; flex-shrink: 0; }
+    .order-price { font-weight: 900; font-size: 15px; color: var(--purple-dark); }
+    .order-date { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+    .chevron { font-size: 16px; color: var(--gray-400); transition: transform .25s; flex-shrink: 0; }
+    .chevron.open { transform: rotate(180deg); }
+
+    /* Status Badge */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px;
+      white-space: nowrap;
+    }
+    .badge-Placed         { background: var(--blue-light); color: var(--blue); }
+    .badge-Confirmed      { background: var(--indigo-light); color: var(--indigo); }
+    .badge-Dispatched     { background: var(--amber-light); color: var(--amber); }
+    .badge-OutforDelivery { background: var(--orange-light); color: var(--orange); }
+    .badge-Delivered      { background: var(--green-light); color: var(--green); }
+    .badge-Cancelled      { background: var(--red-light); color: var(--red); }
+
+    /* Order Detail */
+    .order-detail { border-top: 1px solid var(--gray-200); padding: 18px; display: none; }
+    .order-detail.open { display: block; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .detail-section h4 {
+      font-size: 10px; font-weight: 700; color: var(--gray-400);
+      text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px;
+    }
+    .detail-section p { font-size: 13px; color: var(--gray-700); line-height: 1.5; }
+    .detail-section p strong { color: var(--gray-900); font-weight: 700; }
+
+    /* Items List */
+    .items-list { margin-bottom: 14px; }
+    .items-list h4 {
+      font-size: 10px; font-weight: 700; color: var(--gray-400);
+      text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px;
+    }
+    .item-row {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--gray-50); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px;
+    }
+    .item-img {
+      width: 46px; height: 46px; object-fit: contain;
+      background: #fff; border-radius: 8px; padding: 3px; flex-shrink: 0;
+    }
+    .item-info { flex: 1; min-width: 0; }
+    .item-name { font-size: 12px; font-weight: 600; color: var(--gray-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-brand { font-size: 11px; color: var(--gray-500); }
+    .item-price { text-align: right; flex-shrink: 0; }
+    .item-price .price { font-size: 12px; font-weight: 700; color: var(--gray-900); }
+    .item-price .total { font-size: 13px; font-weight: 900; color: var(--purple-dark); }
+
+    /* Status Update */
+    .status-update {
+      display: flex; align-items: center; gap: 10px;
+      background: #faf5ff; border: 1px solid #ddd6fe; border-radius: 12px; padding: 12px 14px;
+    }
+    .status-update label { font-size: 13px; font-weight: 600; color: var(--gray-700); white-space: nowrap; }
+    .status-update select {
+      flex: 1; padding: 8px 12px; border: 1px solid #ddd6fe; border-radius: 8px;
+      font-size: 13px; outline: none; background: #fff; cursor: pointer;
+    }
+    .status-update select:focus { border-color: var(--purple); }
+    .btn-update {
+      padding: 8px 18px; background: var(--purple); color: #fff;
+      font-size: 13px; font-weight: 700; border-radius: 8px; transition: background .2s;
+      white-space: nowrap;
+    }
+    .btn-update:hover { background: var(--purple-dark); }
+
+    /* Customer Card */
+    .customer-card {
+      background: #fff; border-radius: 16px; border: 1px solid var(--gray-200);
+      padding: 16px 18px; margin-bottom: 12px; transition: box-shadow .2s;
+    }
+    .customer-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+    .customer-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .customer-avatar {
+      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, #7c3aed, #4338ca);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 900; font-size: 16px;
+    }
+    .customer-info { flex: 1; min-width: 0; }
+    .customer-name { font-weight: 700; font-size: 15px; }
+    .customer-phone { font-size: 13px; color: var(--gray-500); }
+    .customer-email { font-size: 12px; color: var(--gray-400); }
+    .customer-right { text-align: right; flex-shrink: 0; }
+    .customer-total { font-weight: 900; font-size: 16px; color: var(--purple-dark); }
+    .customer-orders { font-size: 12px; color: var(--gray-500); }
+    .customer-address { font-size: 12px; color: var(--gray-600); background: var(--gray-50); border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
+    .customer-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    /* Stats Panels */
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
+    .stat-card {
+      border-radius: 18px; padding: 20px; color: #fff;
+    }
+    .stat-card.green  { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .stat-card.blue   { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+    .stat-card.purple { background: linear-gradient(135deg, #a855f7, #7c3aed); }
+    .stat-card.amber  { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .stat-card-icon { font-size: 28px; margin-bottom: 8px; }
+    .stat-card-val { font-size: 28px; font-weight: 900; }
+    .stat-card-label { font-size: 13px; opacity: .85; margin-top: 4px; }
+
+    .stats-panel {
+      background: #fff; border-radius: 16px; padding: 20px;
+      border: 1px solid var(--gray-200); margin-bottom: 16px;
+    }
+    .stats-panel h3 { font-size: 14px; font-weight: 700; margin-bottom: 14px; color: var(--gray-800); }
+    .progress-row { margin-bottom: 10px; }
+    .progress-label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--gray-600); margin-bottom: 4px; }
+    .progress-bar { height: 7px; background: var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--purple); border-radius: 10px; transition: width .6s ease; }
+
+    .top-product-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--gray-100); }
+    .top-product-row:last-child { border-bottom: none; }
+    .rank { width: 24px; height: 24px; background: var(--purple-light); color: var(--purple-dark); border-radius: 50%; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .top-product-img { width: 36px; height: 36px; object-fit: contain; background: var(--gray-50); border-radius: 8px; padding: 3px; flex-shrink: 0; }
+    .top-product-name { flex: 1; font-size: 12px; font-weight: 600; color: var(--gray-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-product-count { font-size: 12px; font-weight: 700; color: var(--purple-dark); flex-shrink: 0; }
+
+    .recent-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--gray-100); }
+    .recent-row:last-child { border-bottom: none; }
+    .recent-name { font-weight: 600; font-size: 14px; }
+    .recent-date { font-size: 12px; color: var(--gray-400); }
+    .recent-price { font-weight: 900; font-size: 14px; color: var(--purple-dark); text-align: right; }
+
+    /* Empty / Loading */
+    .empty-state { text-align: center; padding: 60px 20px; }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-title { font-weight: 700; font-size: 16px; color: var(--gray-600); }
+    .empty-sub { font-size: 13px; color: var(--gray-400); margin-top: 4px; }
+    .spinner { width: 36px; height: 36px; border: 4px solid var(--purple-light); border-top-color: var(--purple); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 12px; }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+      background: var(--gray-900); color: #fff; padding: 12px 20px;
+      border-radius: 12px; font-size: 14px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,.3);
+      display: none; align-items: center; gap: 8px;
+      animation: fadeUp .3s ease;
+    }
+    #toast.show { display: flex; }
+    #toast.success { border-left: 4px solid #22c55e; }
+    #toast.error   { border-left: 4px solid var(--red); }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .stats-bar { grid-template-columns: repeat(2, 1fr); }
+      .detail-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .topbar { padding: 0 14px; }
+      .topbar-brand { font-size: 16px; }
+      .admin-email { display: none; }
+      .main-content { padding: 14px; }
+      .tab-btn { padding: 12px 14px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ LOGIN SCREEN ═══════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="lock-icon">🔐</div>
+      <div class="brand"><span>VAPE</span>HEAVEN</div>
+      <p>Admin Dashboard — Secure Access</p>
+    </div>
+
+    <div id="login-error" class="error-box" style="display:none;">
+      ⚠️ <span id="login-error-msg"></span>
+    </div>
+
+    <div class="form-group">
+      <label>Admin Email</label>
+      <input type="email" id="email-input" placeholder="admin@vapeheaven.in" />
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="password-input" placeholder="••••••••" />
+    </div>
+    <div class="form-group" id="confirm-pass-group" style="display:none;">
+      <label>Confirm Password</label>
+      <input type="password" id="confirm-input" placeholder="••••••••" />
+    </div>
+
+    <button class="btn-primary" id="login-btn" onclick="handleAuth()">
+      <span id="login-btn-text">🔑 Sign In</span>
+    </button>
+
+    <div class="login-toggle">
+      <span id="toggle-text">New admin?</span>
+      <button type="button" onclick="toggleMode()" id="toggle-btn">Create account</button>
+    </div>
+
+    <p class="login-footer">Restricted to authorised administrators only.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ DASHBOARD ═══════════════════════════════ -->
+<div id="dashboard">
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-brand"><span>VAPE</span>HEAVEN</div>
+      <div class="topbar-badge">ADMIN</div>
+    </div>
+    <div class="topbar-right">
+      <span class="admin-email" id="admin-email-display"></span>
+      <button class="btn-logout" onclick="doLogout()">🚪 Sign Out</button>
+    </div>
+  </div>
+
+  <!-- Stats Bar -->
+  <div class="stats-bar">
+    <div class="stat-item">
+      <div class="stat-icon">📦</div>
+      <div class="stat-val" id="stat-total-orders">0</div>
+      <div class="stat-label">Total Orders</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-icon">💰</div>
+      <div class="stat-val" id="stat-revenue">₹0</div>
+      <div class="stat-label">Revenue</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-icon">👥</div>
+      <div class="stat-val" id="stat-customers">0</div>
+      <div class="stat-label">Customers</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-icon">✅</div>
+      <div class="stat-val" id="stat-delivered">0</div>
+      <div class="stat-label">Delivered</div>
+    </div>
+  </div>
+
+  <!-- Tab Nav -->
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('orders', this)">📦 Orders</button>
+    <button class="tab-btn" onclick="switchTab('customers', this)">👥 Customers</button>
+    <button class="tab-btn" onclick="switchTab('stats', this)">📊 Statistics</button>
+  </div>
+
+  <!-- ─── ORDERS TAB ─── -->
+  <div id="tab-orders" class="main-content">
+    <div class="filter-bar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="order-search" placeholder="Search name, phone, order ID…" oninput="renderOrders()" />
+      </div>
+      <select class="filter-select" id="order-status-filter" onchange="renderOrders()">
+        <option value="All">All Status</option>
+        <option value="Placed">Placed</option>
+        <option value="Confirmed">Confirmed</option>
+        <option value="Dispatched">Dispatched</option>
+        <option value="Out for Delivery">Out for Delivery</option>
+        <option value="Delivered">Delivered</option>
+        <option value="Cancelled">Cancelled</option>
+      </select>
+    </div>
+    <div id="orders-list"></div>
+  </div>
+
+  <!-- ─── CUSTOMERS TAB ─── -->
+  <div id="tab-customers" class="main-content" style="display:none;">
+    <div class="filter-bar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="customer-search" placeholder="Search name or phone…" oninput="renderCustomers()" />
+      </div>
+    </div>
+    <div id="customers-list"></div>
+  </div>
+
+  <!-- ─── STATS TAB ─── -->
+  <div id="tab-stats" class="main-content" style="display:none;">
+    <!-- Cards -->
+    <div class="stats-grid">
+      <div class="stat-card green">
+        <div class="stat-card-icon">💰</div>
+        <div class="stat-card-val" id="sc-revenue">₹0</div>
+        <div class="stat-card-label">Total Revenue</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-card-icon">📦</div>
+        <div class="stat-card-val" id="sc-orders">0</div>
+        <div class="stat-card-label">Total Orders</div>
+      </div>
+      <div class="stat-card purple">
+        <div class="stat-card-icon">👥</div>
+        <div class="stat-card-val" id="sc-customers">0</div>
+        <div class="stat-card-label">Unique Customers</div>
+      </div>
+      <div class="stat-card amber">
+        <div class="stat-card-icon">📈</div>
+        <div class="stat-card-val" id="sc-avg">₹0</div>
+        <div class="stat-card-label">Avg Order Value</div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; flex-wrap:wrap;">
+      <!-- Status breakdown -->
+      <div class="stats-panel" style="min-width:0;">
+        <h3>📊 Order Status Breakdown</h3>
+        <div id="status-breakdown"></div>
+      </div>
+      <!-- Top products -->
+      <div class="stats-panel" style="min-width:0;">
+        <h3>🏆 Top Ordered Products</h3>
+        <div id="top-products"></div>
+      </div>
+    </div>
+
+    <!-- Recent orders -->
+    <div class="stats-panel">
+      <h3>🕐 Recent Orders</h3>
+      <div id="recent-orders-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════ FIREBASE SDK ═══════════════════════════════ -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+  import {
+    getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+  import {
+    getDatabase, ref, onValue, update
+  } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
+
+  /* ── Firebase Config ── */
+  const firebaseConfig = {
+    apiKey: "AIzaSyDqV7DwRR4kFnKW11x5DrbAf-LeCG-BrPs",
+    authDomain: "vape-heaven-ff724.firebaseapp.com",
+    databaseURL: "https://vape-heaven-ff724-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "vape-heaven-ff724",
+    storageBucket: "vape-heaven-ff724.firebasestorage.app",
+    messagingSenderId: "67546144568",
+    appId: "1:67546144568:web:a5def6ffb4c1428c9aebcd"
+  };
+
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getDatabase(app);
+
+  /* ── Globals ── */
+  window._orders = [];
+  window._db     = db;
+  window._auth   = auth;
+
+  /* ── Helpers ── */
+  const $ = id => document.getElementById(id);
+
+  function showToast(msg, type = 'success') {
+    const t = $('toast');
+    t.textContent = (type === 'success' ? '✅ ' : '❌ ') + msg;
+    t.className = 'toast show ' + type;
+    setTimeout(() => t.className = 'toast', 3000);
+  }
+  window.showToast = showToast;
+
+  function fmt(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+  window.fmt = fmt;
+
+  function badgeClass(status) {
+    return 'badge badge-' + (status || '').replace(/\s+/g, '');
+  }
+  window.badgeClass = badgeClass;
+
+  function badgeEmoji(status) {
+    const m = { Placed:'🕐', Confirmed:'✅', Dispatched:'📦', 'Out for Delivery':'🚚', Delivered:'🎉', Cancelled:'❌' };
+    return m[status] || '●';
+  }
+  window.badgeEmoji = badgeEmoji;
+
+  /* ══════════════════ AUTH ══════════════════ */
+  onAuthStateChanged(auth, user => {
+    if (user) {
+      $('login-screen').style.display   = 'none';
+      $('dashboard').style.display      = 'flex';
+      $('admin-email-display').textContent = user.email;
+      loadOrders();
+    } else {
+      $('login-screen').style.display   = 'flex';
+      $('dashboard').style.display      = 'none';
+      window._orders = [];
+    }
+  });
+
+  /* ══════════════════ LOGIN / REGISTER TOGGLE ══════════════════ */
+  let isRegisterMode = false;
+
+  window.toggleMode = function () {
+    isRegisterMode = !isRegisterMode;
+    $('confirm-pass-group').style.display = isRegisterMode ? 'block' : 'none';
+    $('login-btn-text').textContent = isRegisterMode ? '✨ Create Account' : '🔑 Sign In';
+    $('toggle-text').textContent = isRegisterMode ? 'Already have an account?' : 'New admin?';
+    $('toggle-btn').textContent = isRegisterMode ? 'Sign in' : 'Create account';
+    $('login-error').style.display = 'none';
+  };
+
+  window.handleAuth = async function () {
+    const email    = $('email-input').value.trim();
+    const password = $('password-input').value;
+    const confirm  = $('confirm-input').value;
+    const errBox   = $('login-error');
+    const btn      = $('login-btn');
+    const btnTxt   = $('login-btn-text');
+    errBox.style.display = 'none';
+
+    if (!email || !password) { showErr('Please enter email and password.'); return; }
+    if (isRegisterMode) {
+      if (password !== confirm) { showErr('Passwords do not match.'); return; }
+      if (password.length < 6)  { showErr('Password must be at least 6 characters.'); return; }
+    }
+
+    btn.disabled   = true;
+    btnTxt.textContent = isRegisterMode ? '⏳ Creating…' : '⏳ Signing in…';
+    try {
+      if (isRegisterMode) {
+        await createUserWithEmailAndPassword(auth, email, password);
+        showToast('Admin account created successfully!', 'success');
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
+    } catch (e) {
+      let msg = 'Authentication failed. Please try again.';
+      if (e.code === 'auth/email-already-in-use') msg = 'An account with this email already exists.';
+      else if (e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password') msg = 'Invalid email or password.';
+      else if (e.code === 'auth/invalid-email') msg = 'Please enter a valid email address.';
+      else if (e.code === 'auth/weak-password') msg = 'Password is too weak. Use at least 6 characters.';
+      showErr(msg);
+    } finally {
+      btn.disabled = false;
+      btnTxt.textContent = isRegisterMode ? '✨ Create Account' : '🔑 Sign In';
+    }
+    function showErr(m) {
+      $('login-error-msg').textContent = m;
+      errBox.style.display = 'flex';
+    }
+  };
+
+  window.doLogout = async function () {
+    await signOut(auth);
+  };
+
+  /* Enter key on login */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && $('login-screen').style.display !== 'none') handleAuth();
+  });
+
+  /* ══════════════════ LOAD ORDERS (real-time) ══════════════════ */
+  function loadOrders() {
+    const ordersRef = ref(db, 'orders');
+    onValue(ordersRef, snap => {
+      const data = snap.val();
+      if (data) {
+        window._orders = Object.entries(data).map(([key, val]) => ({ ...val, orderId: key }));
+        window._orders.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      } else {
+        window._orders = [];
+      }
+      updateStatBar();
+      renderOrders();
+      renderCustomers();
+      renderStats();
+    });
+  }
+
+  /* ══════════════════ STAT BAR ══════════════════ */
+  function updateStatBar() {
+    const orders = window._orders;
+    const revenue  = orders.filter(o => o.status !== 'Cancelled').reduce((s, o) => s + (o.totalPrice || 0), 0);
+    const customers = new Set(orders.map(o => o.customer?.phone)).size;
+    const delivered = orders.filter(o => o.status === 'Delivered').length;
+    $('stat-total-orders').textContent = orders.length;
+    $('stat-revenue').textContent      = fmt(revenue);
+    $('stat-customers').textContent    = customers;
+    $('stat-delivered').textContent    = delivered;
+  }
+
+  /* ══════════════════ ORDERS TAB ══════════════════ */
+  window.renderOrders = function () {
+    const search = ($('order-search')?.value || '').toLowerCase();
+    const status = $('order-status-filter')?.value || 'All';
+    const orders = window._orders.filter(o => {
+      const ms = !search || (o.customer?.name || '').toLowerCase().includes(search)
+        || (o.customer?.phone || '').includes(search)
+        || (o.orderId || '').toLowerCase().includes(search)
+        || (o.customer?.email || '').toLowerCase().includes(search);
+      const mf = status === 'All' || o.status === status;
+      return ms && mf;
+    });
+
+    const list = $('orders-list');
+    if (orders.length === 0) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">No orders found</div><div class="empty-sub">Try adjusting your search or filter.</div></div>`;
+      return;
+    }
+
+    list.innerHTML = orders.map(o => {
+      const date = o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : '—';
+      return `
+        <div class="order-card" id="card-${o.orderId}">
+          <div class="order-header" onclick="toggleOrder('${o.orderId}')">
+            <div class="order-info">
+              <div class="order-name">${o.customer?.name || '—'}&nbsp;&nbsp;<span class="${badgeClass(o.status)}">${badgeEmoji(o.status)} ${o.status || '—'}</span></div>
+              <div class="order-id">#${o.orderId.slice(-14)}</div>
+            </div>
+            <div class="order-meta">
+              <div class="order-price">${fmt(o.totalPrice || 0)}</div>
+              <div class="order-date">${date}</div>
+            </div>
+            <span class="chevron" id="chev-${o.orderId}">▾</span>
+          </div>
+          <div class="order-detail" id="detail-${o.orderId}">
+            <div class="detail-grid">
+              <div class="detail-section">
+                <h4>Customer Info</h4>
+                <p><strong>${o.customer?.name || '—'}</strong></p>
+                <p>📞 ${o.customer?.phone || '—'}</p>
+                <p>✉️ ${o.customer?.email || '—'}</p>
+              </div>
+              <div class="detail-section">
+                <h4>Delivery Address</h4>
+                <p>${o.customer?.address || '—'}</p>
+                <p>${o.customer?.city || ''}, ${o.customer?.pincode || ''}</p>
+                <p>${o.customer?.state || ''}</p>
+                <p><strong>💳 ${(o.customer?.payment || '').toUpperCase()}</strong></p>
+              </div>
+            </div>
+            <div class="items-list">
+              <h4>Items Ordered (${o.totalItems || 0})</h4>
+              ${(o.items || []).map(it => `
+                <div class="item-row">
+                  <img class="item-img" src="${it.image || ''}" alt="${it.name}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22><rect fill=%22%23f3f4f6%22 width=%2280%22 height=%2280%22/></svg>'" />
+                  <div class="item-info">
+                    <div class="item-name">${it.name || '—'}</div>
+                    <div class="item-brand">${it.brand || ''}</div>
+                  </div>
+                  <div class="item-price">
+                    <div class="price">${fmt(it.price)} × ${it.quantity}</div>
+                    <div class="total">${fmt((it.price || 0) * (it.quantity || 1))}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="status-update">
+              <label>🔄 Update Status:</label>
+              <select id="sel-${o.orderId}">
+                ${['Placed','Confirmed','Dispatched','Out for Delivery','Delivered','Cancelled'].map(s =>
+                  `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`
+                ).join('')}
+              </select>
+              <button class="btn-update" onclick="updateStatus('${o.orderId}')">Update</button>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  };
+
+  window.toggleOrder = function (id) {
+    const detail = $(`detail-${id}`);
+    const chev   = $(`chev-${id}`);
+    const open   = detail.classList.contains('open');
+    detail.classList.toggle('open', !open);
+    chev.classList.toggle('open', !open);
+  };
+
+  window.updateStatus = async function (orderId) {
+    const sel    = $(`sel-${orderId}`);
+    const status = sel.value;
+    try {
+      await update(ref(window._db, `orders/${orderId}`), { status, updatedAt: new Date().toISOString() });
+      showToast(`Status updated to "${status}"`, 'success');
+    } catch (e) {
+      showToast('Failed to update status.', 'error');
+    }
+  };
+
+  /* ══════════════════ CUSTOMERS TAB ══════════════════ */
+  window.renderCustomers = function () {
+    const search = ($('customer-search')?.value || '').toLowerCase();
+    const map = new Map();
+    window._orders.forEach(o => {
+      const key = o.customer?.phone || o.customer?.email || o.customer?.name;
+      if (!key) return;
+      if (!map.has(key)) map.set(key, { customer: o.customer, orders: [], total: 0 });
+      const entry = map.get(key);
+      entry.orders.push(o);
+      entry.total += o.totalPrice || 0;
+    });
+    let customers = Array.from(map.values()).sort((a, b) => b.total - a.total);
+    if (search) customers = customers.filter(c =>
+      (c.customer?.name || '').toLowerCase().includes(search) ||
+      (c.customer?.phone || '').includes(search) ||
+      (c.customer?.email || '').toLowerCase().includes(search)
+    );
+
+    const list = $('customers-list');
+    if (customers.length === 0) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-icon">👥</div><div class="empty-title">No customers yet</div><div class="empty-sub">Orders will appear here once placed.</div></div>`;
+      return;
+    }
+    list.innerHTML = customers.map(({ customer: c, orders: co, total }) => `
+      <div class="customer-card">
+        <div class="customer-top">
+          <div class="customer-avatar">${(c?.name || '?').charAt(0).toUpperCase()}</div>
+          <div class="customer-info">
+            <div class="customer-name">${c?.name || '—'}</div>
+            <div class="customer-phone">📞 ${c?.phone || '—'}</div>
+            ${c?.email ? `<div class="customer-email">✉️ ${c.email}</div>` : ''}
+          </div>
+          <div class="customer-right">
+            <div class="customer-total">${fmt(total)}</div>
+            <div class="customer-orders">${co.length} order${co.length !== 1 ? 's' : ''}</div>
+          </div>
+        </div>
+        <div class="customer-address">📍 ${[c?.address, c?.city, c?.state, c?.pincode].filter(Boolean).join(', ') || '—'}</div>
+        <div class="customer-badges">
+          ${co.map(o => `<span class="${badgeClass(o.status)}">${badgeEmoji(o.status)} ${o.status}</span>`).join('')}
+        </div>
+      </div>
+    `).join('');
+  };
+
+  /* ══════════════════ STATS TAB ══════════════════ */
+  window.renderStats = function () {
+    const orders  = window._orders;
+    const revenue = orders.filter(o => o.status !== 'Cancelled').reduce((s, o) => s + (o.totalPrice || 0), 0);
+    const customers = new Set(orders.map(o => o.customer?.phone)).size;
+    const nonCancelled = orders.filter(o => o.status !== 'Cancelled');
+    const avg = nonCancelled.length ? Math.round(revenue / nonCancelled.length) : 0;
+
+    $('sc-revenue').textContent   = fmt(revenue);
+    $('sc-orders').textContent    = orders.length;
+    $('sc-customers').textContent = customers;
+    $('sc-avg').textContent       = fmt(avg);
+
+    /* Status breakdown */
+    const statuses = ['Placed','Confirmed','Dispatched','Out for Delivery','Delivered','Cancelled'];
+    $('status-breakdown').innerHTML = statuses.map(s => {
+      const count = orders.filter(o => o.status === s).length;
+      const pct   = orders.length ? Math.round((count / orders.length) * 100) : 0;
+      return `
+        <div class="progress-row">
+          <div class="progress-label">
+            <span>${badgeEmoji(s)} ${s}</span>
+            <span>${count} (${pct}%)</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>`;
+    }).join('');
+
+    /* Top products */
+    const prodMap = new Map();
+    orders.forEach(o => {
+      (o.items || []).forEach(it => {
+        const k = it.name;
+        const cur = prodMap.get(k) || { name: it.name, count: 0, image: it.image };
+        prodMap.set(k, { ...cur, count: cur.count + (it.quantity || 1) });
+      });
+    });
+    const topProds = Array.from(prodMap.values()).sort((a, b) => b.count - a.count).slice(0, 6);
+    $('top-products').innerHTML = topProds.length === 0
+      ? `<p style="font-size:13px;color:var(--gray-400);text-align:center;padding:20px 0">No product data yet</p>`
+      : topProds.map((p, i) => `
+          <div class="top-product-row">
+            <div class="rank">${i + 1}</div>
+            <img class="top-product-img" src="${p.image || ''}" alt="${p.name}" onerror="this.style.display='none'" />
+            <div class="top-product-name">${p.name}</div>
+            <div class="top-product-count">${p.count} sold</div>
+          </div>`).join('');
+
+    /* Recent orders */
+    const recent = orders.slice(0, 6);
+    $('recent-orders-list').innerHTML = recent.length === 0
+      ? `<p style="font-size:13px;color:var(--gray-400);text-align:center;padding:20px 0">No orders yet</p>`
+      : recent.map(o => {
+          const date = o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN', { day:'2-digit', month:'short' }) : '—';
+          return `
+            <div class="recent-row">
+              <div>
+                <div class="recent-name">${o.customer?.name || '—'}</div>
+                <div class="recent-date">${date} · ${o.totalItems || 0} item${(o.totalItems||0) !== 1 ? 's' : ''}</div>
+              </div>
+              <div>
+                <div class="recent-price">${fmt(o.totalPrice || 0)}</div>
+                <span class="${badgeClass(o.status)}" style="float:right;margin-top:4px">${badgeEmoji(o.status)} ${o.status}</span>
+              </div>
+            </div>`;
+        }).join('');
+  };
+
+  /* ══════════════════ TAB SWITCH ══════════════════ */
+  window.switchTab = function (tab, btn) {
+    ['orders','customers','stats'].forEach(t => {
+      $(`tab-${t}`).style.display = t === tab ? 'block' : 'none';
+    });
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (tab === 'stats') renderStats();
+  };
+
+</script>
+</body>
+</html>
